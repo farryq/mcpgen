@@ -38,9 +38,16 @@ function sanitizeToolName(raw: string): string {
     .slice(0, 64);
 }
 
-export function generateToolsFromOpenApi(spec: OpenApiSpec, options: { baseUrl?: string; serverName?: string } = {}): GeneratedMcpBundle {
+export function generateToolsFromOpenApi(
+  spec: OpenApiSpec,
+  options: { baseUrl?: string; serverName?: string; filterTags?: string[]; excludeMethods?: string[] } = {}
+): GeneratedMcpBundle {
   const serverName = sanitizeToolName(options.serverName ?? spec.info?.title ?? "openapi_mcp") || "openapi_mcp";
   const baseUrl = (options.baseUrl ?? spec.servers?.[0]?.url ?? "https://api.example.com").replace(/\/+$/, "");
+  const allowedTags = options.filterTags && options.filterTags.length > 0
+    ? new Set(options.filterTags.map((t) => t.trim().toLowerCase()).filter(Boolean))
+    : null;
+  const blockedMethods = new Set((options.excludeMethods ?? []).map((m) => m.trim().toLowerCase()).filter(Boolean));
   const tools: McpToolSpec[] = [];
 
   for (const [routePath, pathItem] of Object.entries(spec.paths ?? {})) {
@@ -49,8 +56,12 @@ export function generateToolsFromOpenApi(spec: OpenApiSpec, options: { baseUrl?:
 
     for (const [methodKey, opRaw] of Object.entries(pathItem)) {
       const method = methodKey.toLowerCase();
-      if (!HTTP_METHODS.has(method) || !opRaw || typeof opRaw !== "object") continue;
+      if (!HTTP_METHODS.has(method) || blockedMethods.has(method) || !opRaw || typeof opRaw !== "object") continue;
       const op = opRaw as Record<string, unknown>;
+      if (allowedTags) {
+        const opTags = Array.isArray(op.tags) ? (op.tags as string[]).map((t) => String(t).toLowerCase()) : [];
+        if (!opTags.some((t) => allowedTags.has(t))) continue;
+      }
       const rawName = typeof op.operationId === "string" && op.operationId.trim()
         ? op.operationId
         : `${method}_${routePath}`;

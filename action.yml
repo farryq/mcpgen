@@ -1,0 +1,33 @@
+name: "mcpgen OpenAPI to MCP Generator"
+description: "Convert OpenAPI 3.x JSON specs into MCP tool manifests or runnable zero-dependency stdio servers."
+author: "farryq"
+branding:
+  icon: "code"
+  color: "blue"
+inputs:
+  spec:
+    description: "Path to OpenAPI 3.x JSON file"
+    required: true
+  format:
+    description: "Output format (manifest or server)"
+    required: false
+    default: "manifest"
+  exclude-method:
+    description: "Comma-separated HTTP methods to exclude (e.g. DELETE,PUT)"
+    required: false
+    default: ""
+  out:
+    description: "Output file path"
+    required: false
+    default: "mcp-tools.json"
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+    - shell: bash
+      run: |
+        EXC=""
+        if [ -n "${{ inputs.exclude-method }}" ]; then EXC="--exclude-method ${{ inputs.exclude-method }}"; fi
+        npx -y @farryq/mcpgen@0.2.0 "${{ inputs.spec }}" --format "${{ inputs.format }}" $EXC --out "${{ inputs.out }}"

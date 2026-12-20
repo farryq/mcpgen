@@ -15,19 +15,23 @@ function argVal(args: string[], flag: string): string | undefined {
 function main(): void {
   const args = process.argv.slice(2);
   if (args.length === 0 || args.includes("-h") || args.includes("--help")) {
-    console.log(`mcpgen v0.1.0 — OpenAPI 3.x JSON to MCP tool manifest & runnable stdio server generator
+    console.log(`mcpgen v0.2.0 — OpenAPI 3.x JSON to MCP tool manifest & runnable stdio server generator
 
 Usage:
-  mcpgen <openapi.json> [--format manifest|server] [--base-url <url>] [--name <serverName>] [--out <file>]
-  mcpgen --demo [--format manifest|server] [--out <file>]`);
+  mcpgen <openapi.json> [--format manifest|server] [--base-url <url>] [--name <serverName>] [--filter-tag <tags>] [--exclude-method DELETE,PUT] [--out <file>]
+  mcpgen --demo [--format manifest|server] [--exclude-method DELETE] [--out <file>]`);
     return;
   }
 
   const format = (argVal(args, "--format") ?? "manifest").toLowerCase();
   const baseUrl = argVal(args, "--base-url");
   const serverName = argVal(args, "--name");
+  const filterTagRaw = argVal(args, "--filter-tag");
+  const excludeMethodRaw = argVal(args, "--exclude-method");
+  const filterTags = filterTagRaw ? filterTagRaw.split(",").map((s) => s.trim()).filter(Boolean) : undefined;
+  const excludeMethods = excludeMethodRaw ? excludeMethodRaw.split(",").map((s) => s.trim()).filter(Boolean) : undefined;
   const outPath = argVal(args, "--out");
-  const flagsWithValues = new Set(["--format", "--base-url", "--name", "--out"]);
+  const flagsWithValues = new Set(["--format", "--base-url", "--name", "--filter-tag", "--exclude-method", "--out"]);
 
   let spec: OpenApiSpec;
   if (args.includes("--demo")) {
@@ -42,7 +46,7 @@ Usage:
     spec = JSON.parse(fs.readFileSync(path.resolve(fileArg), "utf8")) as OpenApiSpec;
   }
 
-  const bundle = generateToolsFromOpenApi(spec, { baseUrl, serverName });
+  const bundle = generateToolsFromOpenApi(spec, { baseUrl, serverName, filterTags, excludeMethods });
   const rendered =
     format === "server"
       ? renderMcpServerCode(bundle)
