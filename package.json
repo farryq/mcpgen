@@ -1,6 +1,6 @@
 {
   "name": "@farryq/mcpgen",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Zero-dependency OpenAPI 3.x JSON to MCP tool manifest & runnable stdio JSON-RPC 2.0 server generator — turn REST APIs into Claude Code / Cursor MCP servers in 1 second.",
   "type": "module",
   "license": "MIT",

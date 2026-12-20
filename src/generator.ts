@@ -121,6 +121,22 @@ export function generateToolsFromOpenApi(
   return { serverName, baseUrl, tools };
 }
 
+export function renderToolsMarkdown(bundle: GeneratedMcpBundle): string {
+  const lines = [
+    `### 🛠️ mcpgen Tool Surface — \`${bundle.serverName}\` (${bundle.tools.length} tools)`,
+    "",
+    `Base URL: \`${bundle.baseUrl}\``,
+    "",
+    `| Tool | Method | Path | Required Params | Description |`,
+    `| :--- | :---: | :--- | :--- | :--- |`,
+    ...bundle.tools.map((t) => {
+      const req = t.inputSchema.required?.join(", ") || "—";
+      return `| \`${t.name}\` | \`${t.method}\` | \`${t.path}\` | ${req} | ${t.description} |`;
+    }),
+  ];
+  return lines.join("\n");
+}
+
 export function renderMcpServerCode(bundle: GeneratedMcpBundle): string {
   const routesJson = JSON.stringify(bundle.tools, null, 2);
   return `#!/usr/bin/env node

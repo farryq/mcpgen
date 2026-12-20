@@ -4,6 +4,7 @@ import {
   buildDemoOpenApi,
   generateToolsFromOpenApi,
   renderMcpServerCode,
+  renderToolsMarkdown,
   type OpenApiSpec,
 } from "./generator.js";
 
@@ -15,15 +16,15 @@ function argVal(args: string[], flag: string): string | undefined {
 function main(): void {
   const args = process.argv.slice(2);
   if (args.length === 0 || args.includes("-h") || args.includes("--help")) {
-    console.log(`mcpgen v0.2.0 — OpenAPI 3.x JSON to MCP tool manifest & runnable stdio server generator
+    console.log(`mcpgen v0.3.0 — OpenAPI 3.x JSON to MCP tool manifest & runnable stdio server generator
 
 Usage:
-  mcpgen <openapi.json> [--format manifest|server] [--base-url <url>] [--name <serverName>] [--filter-tag <tags>] [--exclude-method DELETE,PUT] [--out <file>]
-  mcpgen --demo [--format manifest|server] [--exclude-method DELETE] [--out <file>]`);
+  mcpgen <openapi.json> [--format manifest|server|markdown] [--base-url <url>] [--name <serverName>] [--filter-tag <tags>] [--exclude-method DELETE,PUT] [--out <file>]
+  mcpgen --demo [--format manifest|server|markdown] [--exclude-method DELETE] [--out <file>]`);
     return;
   }
 
-  const format = (argVal(args, "--format") ?? "manifest").toLowerCase();
+  const format = (argVal(args, "--format") ?? (args.includes("--markdown") ? "markdown" : "manifest")).toLowerCase();
   const baseUrl = argVal(args, "--base-url");
   const serverName = argVal(args, "--name");
   const filterTagRaw = argVal(args, "--filter-tag");
@@ -50,15 +51,17 @@ Usage:
   const rendered =
     format === "server"
       ? renderMcpServerCode(bundle)
-      : JSON.stringify(
-          {
-            serverName: bundle.serverName,
-            baseUrl: bundle.baseUrl,
-            tools: bundle.tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
-          },
-          null,
-          2
-        );
+      : format === "markdown"
+        ? renderToolsMarkdown(bundle)
+        : JSON.stringify(
+            {
+              serverName: bundle.serverName,
+              baseUrl: bundle.baseUrl,
+              tools: bundle.tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
+            },
+            null,
+            2
+          );
 
   if (outPath) {
     const dest = path.resolve(outPath);
